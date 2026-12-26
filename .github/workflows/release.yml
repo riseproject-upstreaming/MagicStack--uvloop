@@ -78,8 +78,6 @@ jobs:
         - ubuntu-latest
         - ubuntu-22.04-arm
         - ubuntu-24.04-riscv
-        - macos-15-intel
-        - macos-latest
         python:
         - "cp39"
         - "cp310"
@@ -97,11 +95,6 @@ jobs:
             cibw_arch: aarch64
           - os: ubuntu-24.04-riscv
             cibw_arch: riscv64
-          # Use native OpenSSL when compiling x86_64 test dependencies.
-          - os: macos-15-intel
-            cibw_arch: x86_64
-          - os: macos-latest
-            cibw_arch: universal2
         exclude:
           # manylinux_2_39_riscv64 and musllinux_1_2_riscv64 ship CPython 3.11+.
           - os: ubuntu-24.04-riscv
