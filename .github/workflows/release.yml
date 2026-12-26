@@ -6,11 +6,10 @@ on:
       - "master"
       - "ci"
       - "[0-9]+.[0-9x]+*"
-    paths:
-      - "uvloop/_version.py"
 
 jobs:
   validate-release-request:
+    if: github.repository_owner == 'MagicStack'
     runs-on: ubuntu-latest
     steps:
     - name: Validate release PR
@@ -43,6 +42,7 @@ jobs:
         path: dist/
 
   build-sdist:
+    if: github.repository_owner == 'MagicStack'
     needs: validate-release-request
     runs-on: ubuntu-22.04
 
@@ -70,7 +70,6 @@ jobs:
         path: dist/*.tar.*
 
   build-wheels:
-    needs: validate-release-request
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -78,8 +77,7 @@ jobs:
         os:
         - ubuntu-latest
         - ubuntu-22.04-arm
-        - macos-15-intel
-        - macos-latest
+        - ubuntu-24.04-riscv
         python:
         - "cp39"
         - "cp310"
@@ -95,11 +93,14 @@ jobs:
             cibw_arch: x86_64
           - os: ubuntu-22.04-arm
             cibw_arch: aarch64
-          # Use native OpenSSL when compiling x86_64 test dependencies.
-          - os: macos-15-intel
-            cibw_arch: x86_64
-          - os: macos-latest
-            cibw_arch: universal2
+          - os: ubuntu-24.04-riscv
+            cibw_arch: riscv64
+        exclude:
+          # manylinux_2_39_riscv64 and musllinux_1_2_riscv64 ship CPython 3.11+.
+          - os: ubuntu-24.04-riscv
+            python: "cp39"
+          - os: ubuntu-24.04-riscv
+            python: "cp310"
 
     defaults:
       run:
@@ -131,6 +132,12 @@ jobs:
       env:
         CIBW_BEFORE_ALL_LINUX: >-
           ${{ matrix.python == 'cp315t' && 'bash {project}/.github/workflows/install-linux-test-deps.sh' || '' }}
+        # Prebuilt riscv64 wheels for test deps (psutil, cffi, cryptography)
+        # are not yet on PyPI; fall back to sdist where unavailable.
+        CIBW_TEST_ENVIRONMENT_LINUX: >-
+          ${{ matrix.cibw_arch == 'riscv64'
+              && 'PIP_EXTRA_INDEX_URL=https://pypi.riseproject.dev/simple PIP_PREFER_BINARY=true'
+              || '' }}
         # Build universal2 wheels, but compile their test dependencies for arm64.
         CIBW_TEST_ENVIRONMENT_MACOS: >-
           ${{ matrix.cibw_arch == 'universal2'
@@ -143,6 +150,7 @@ jobs:
         path: wheelhouse/*.whl
 
   publish:
+    if: github.repository_owner == 'MagicStack'
     needs: [build-sdist, build-wheels]
     runs-on: ubuntu-latest
     permissions:

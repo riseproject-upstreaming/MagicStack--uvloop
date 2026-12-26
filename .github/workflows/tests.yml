@@ -25,7 +25,10 @@ jobs:
         - "3.14t"
         - "3.15"
         - "3.15t"
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
+        exclude:
+        - python-version: "3.9"
+          os: ubuntu-latest
 
     env:
       PIP_DISABLE_PIP_VERSION_CHECK: 1

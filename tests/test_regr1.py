@@ -83,9 +83,10 @@ class TestIssue39Regr(tb.UVTestCase):
                         args=(qin, qout),
                         daemon=True).start()
                 else:
-                    qin = multiprocessing.Queue()
-                    qout = multiprocessing.Queue()
-                    multiprocessing.Process(
+                    ctx = multiprocessing.get_context('fork')
+                    qin = ctx.Queue()
+                    qout = ctx.Queue()
+                    ctx.Process(
                         target=run_server,
                         args=(qin, qout),
                         daemon=True).start()
