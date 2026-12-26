@@ -78,6 +78,7 @@ jobs:
         os:
         - ubuntu-latest
         - ubuntu-22.04-arm
+        - ubuntu-24.04-riscv
         - macos-15-intel
         - macos-latest
         python:
@@ -95,11 +96,19 @@ jobs:
             cibw_arch: x86_64
           - os: ubuntu-22.04-arm
             cibw_arch: aarch64
+          - os: ubuntu-24.04-riscv
+            cibw_arch: riscv64
           # Use native OpenSSL when compiling x86_64 test dependencies.
           - os: macos-15-intel
             cibw_arch: x86_64
           - os: macos-latest
             cibw_arch: universal2
+        exclude:
+          # manylinux_2_39_riscv64 and musllinux_1_2_riscv64 ship CPython 3.11+.
+          - os: ubuntu-24.04-riscv
+            python: "cp39"
+          - os: ubuntu-24.04-riscv
+            python: "cp310"
 
     defaults:
       run:
@@ -131,6 +140,12 @@ jobs:
       env:
         CIBW_BEFORE_ALL_LINUX: >-
           ${{ matrix.python == 'cp315t' && 'bash {project}/.github/workflows/install-linux-test-deps.sh' || '' }}
+        # Prebuilt riscv64 wheels for test deps (psutil, cffi, cryptography)
+        # are not yet on PyPI; fall back to sdist where unavailable.
+        CIBW_TEST_ENVIRONMENT_LINUX: >-
+          ${{ matrix.cibw_arch == 'riscv64'
+              && 'PIP_EXTRA_INDEX_URL=https://pypi.riseproject.dev/simple PIP_PREFER_BINARY=true'
+              || '' }}
         # Build universal2 wheels, but compile their test dependencies for arm64.
         CIBW_TEST_ENVIRONMENT_MACOS: >-
           ${{ matrix.cibw_arch == 'universal2'
